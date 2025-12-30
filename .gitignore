@@ -1,0 +1,14 @@
+# Entorno virtual
+venv/
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Flet
+.flet/
+
+# IDEs
+.vscode/
+.idea/
