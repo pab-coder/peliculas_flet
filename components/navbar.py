@@ -1,6 +1,6 @@
 import flet as ft
 
-def navbar(on_home, on_add):
+def navbar(on_home, mostrar_agregar):
     return ft.Container(
         padding=15,
         bgcolor=ft.Colors.BLUE_GREY_800,
@@ -10,12 +10,12 @@ def navbar(on_home, on_add):
                 ft.TextButton(
                     "Inicio",
                     icon=ft.Icons.HOME,
-                    on_click=on_home,
+                    on_click=lambda e: on_home(),
                 ),
                 ft.TextButton(
                     "Agregar Película",
                     icon=ft.Icons.ADD,
-                    on_click=on_add,
+                    on_click=lambda e: mostrar_agregar(),
                 ),
             ],
         ),

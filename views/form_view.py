@@ -1,9 +1,8 @@
 import flet as ft
-import asyncio
-from services.pelicula_service import crear
+from services.pelicula_service import crear, obtener_por_id, actualizar
 
 
-def form_view(page, on_cancel, on_success):
+def form_view(page, on_cancel, on_success, pelicula_id=None):
 
     titulo = ft.TextField(label="Título")
     genero = ft.TextField(label="Género")
@@ -12,41 +11,37 @@ def form_view(page, on_cancel, on_success):
         keyboard_type=ft.KeyboardType.NUMBER
     )
 
-    def mostrar_error(mensaje):
-        page.snack_bar = ft.SnackBar(
-            content=ft.Text(mensaje),
-            bgcolor=ft.Colors.RED
-        )
-        page.snack_bar.open = True
-        page.update()
+    # =========================
+    # CARGAR DATOS (EDITAR)
+    # =========================
+    if pelicula_id:
+        pelicula = obtener_por_id(pelicula_id)
 
-    def mostrar_exito(mensaje):
-        page.snack_bar = ft.SnackBar(
-            content=ft.Text(mensaje),
-            bgcolor=ft.Colors.GREEN
-        )
-        page.snack_bar.open = True
-        page.update()
+        if pelicula:
+            titulo.value = pelicula.titulo
+            genero.value = pelicula.genero
+            calificacion.value = str(pelicula.calificacion)
 
+    texto_boton = "Guardar cambios" if pelicula_id else "Guardar"
+
+    # =========================
+    # GUARDAR / ACTUALIZAR
+    # =========================
     def guardar_pelicula(e):
-        # 1️⃣ Validar campos obligatorios
         if not titulo.value or not genero.value or not calificacion.value:
-            mostrar_error("Todos los campos son obligatorios")
+            on_success("error", "Todos los campos son obligatorios")
             return
 
-        # 2️⃣ Validar número
         try:
             cal = int(calificacion.value)
         except ValueError:
-            mostrar_error("La calificación debe ser un número")
+            on_success("error", "La calificación debe ser un número")
             return
 
-        # 3️⃣ Validar rango
         if cal < 1 or cal > 10:
-            mostrar_error("La calificación debe estar entre 1 y 10")
+            on_success("error", "La calificación debe estar entre 1 y 10")
             return
 
-        # 4️⃣ Guardar
         datos = {
             "titulo": titulo.value.strip(),
             "genero": genero.value.strip(),
@@ -54,16 +49,20 @@ def form_view(page, on_cancel, on_success):
         }
 
         try:
-            crear(datos)
-            on_success()
-        except Exception:
-            page.snack_bar = ft.SnackBar(
-                content=ft.Text("❌ Error al guardar"),
-                bgcolor=ft.Colors.RED
-            )
-            page.snack_bar.open = True
-            page.update()
+            if pelicula_id:
+                actualizar(pelicula_id, datos)
+                on_success("success", "✏️ Película actualizada")
+            else:
+                crear(datos)
+                on_success("success", "🎉 Película guardada")
 
+        except Exception as e:
+            print(e)
+            on_success("error", "❌ Error al guardar")
+
+    # =========================
+    # UI
+    # =========================
     return ft.Container(
         expand=True,
         content=ft.Column(
@@ -71,7 +70,7 @@ def form_view(page, on_cancel, on_success):
             spacing=15,
             controls=[
                 ft.Text(
-                    "Agregar Película",
+                    "Editar Película" if pelicula_id else "Agregar Película",
                     size=24,
                     weight=ft.FontWeight.BOLD,
                     text_align=ft.TextAlign.CENTER
@@ -80,9 +79,10 @@ def form_view(page, on_cancel, on_success):
                 genero,
                 calificacion,
                 ft.Row(
+                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
                     controls=[
                         ft.ElevatedButton(
-                            "Guardar",
+                            texto_boton,
                             icon=ft.Icons.SAVE,
                             on_click=guardar_pelicula
                         ),
